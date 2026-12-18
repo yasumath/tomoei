@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ぴたっと！とけいマスター</title>
+  <!-- 丸みがあって見やすい日本語・英数字フォント -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-cream: #FFFDF7;
+      --primary: #FF6B6B;
+      --primary-dark: #E04F4F;
+      --secondary: #4ECDC4;
+      --secondary-dark: #36B0A7;
+      --accent: #FFD166;
+      --accent-dark: #F0B429;
+      --text-main: #2B3445;
+      --text-sub: #64748B;
+      --hour-color: #FF6B6B;
+      --minute-color: #2563EB;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-cream);
+      background-image:
+        radial-gradient(#FFE8A3 1.5px, transparent 1.5px),
+        radial-gradient(#C7F2EE 1.5px, #FFFDF7 1.5px);
+      background-size: 40px 40px;
+      background-position: 0 0, 20px 20px;
+      color: var(--text-main);
+      font-family: 'Zen Maru Gothic', 'Fredoka', sans-serif;
+    }
+
+    .font-num {
+      font-family: 'Fredoka', 'Zen Maru Gothic', sans-serif;
+    }
+
+    /* ぷっくり立体ボタン */
+    .btn-pop {
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-pop:active {
+      transform: translateY(4px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #FF8585 0%, #FF5E5E 100%);
+      color: white;
+      box-shadow: 0 6px 0 #D93E3E, 0 10px 20px rgba(255, 94, 94, 0.3);
+    }
+    .btn-primary:active {
+      box-shadow: 0 2px 0 #D93E3E, 0 4px 10px rgba(255, 94, 94, 0.25);
+    }
+
+    .btn-secondary {
+      background: linear-gradient(180deg, #5CE1D8 0%, #38C6BC 100%);
+      color: white;
+      box-shadow: 0 5px 0 #269E95, 0 8px 16px rgba(56, 198, 188, 0.25);
+    }
+    .btn-secondary:active {
+      box-shadow: 0 1px 0 #269E95;
+    }
+
+    .btn-choice {
+      background: #FFFFFF;
+      border: 3px solid #E2E8F0;
+      color: var(--text-main);
+      box-shadow: 0 4px 0 #CBD5E1;
+    }
+    .btn-choice.active {
+      background: #EFF6FF;
+      border-color: #3B82F6;
+      color: #1D4ED8;
+      box-shadow: 0 4px 0 #2563EB;
+    }
+    .btn-choice:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #CBD5E1;
+    }
+    .btn-choice.active:active {
+      box-shadow: 0 2px 0 #2563EB;
+    }
+
+    /* 画面切り替えアニメーション */
+    .screen {
+      display: none;
+      width: 100%;
+      height: 100dvh;
+      flex-direction: column;
+      position: relative;
+      z-index: 10;
+    }
+    .screen.active {
+      display: flex;
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.98); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* 時計エリア：スクロール防止 */
+    #clock-stage {
+      touch-action: none;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+    }
+
+    #clock-svg {
+      max-width: 100%;
+      max-height: 100%;
+      width: min(86vw, 52dvh, 430px);
+      height: min(86vw, 52dvh, 430px);
+      filter: drop-shadow(0 12px 24px rgba(43, 52, 69, 0.14));
+      touch-action: none;
+      cursor: grab;
+    }
+    #clock-svg:active {
+      cursor: grabbing;
+    }
+
+    /* 正解時の発光・バウンス演出 */
+    @keyframes correctPulse {
+      0% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(78, 205, 196, 0)); }
+      40% { transform: scale(1.04); filter: drop-shadow(0 0 24px rgba(78, 205, 196, 0.9)); }
+      100% { transform: scale(1); filter: drop-shadow(0 12px 24px rgba(43, 52, 69, 0.14)); }
+    }
+    .clock-correct {
+      animation: correctPulse 0.6s ease-out;
+    }
+
+    @keyframes wrongShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .clock-wrong {
+      animation: wrongShake 0.45s ease-in-out;
+    }
+
+    /* 紙吹雪キャンバス */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* フィードバックバッジ（まる / ぶー） */
+    #feedback-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 30;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.15s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    #feedback-overlay.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+  </style>
+</head>
+<body>
+  <!-- 紙吹雪エフェクト用キャンバス -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- ==================== 1. タイトル画面 ==================== -->
+  <section id="screen-title" class="screen active items-center justify-between p-4 sm:p-6">
+    <!-- タイトルロゴ -->
+    <header class="w-full max-w-md text-center pt-2 sm:pt-4">
+      <div class="inline-flex items-center gap-2 bg-white/90 px-4 py-1.5 rounded-full shadow-sm border-2 border-amber-200 mb-2">
+        <span class="text-lg">⏰</span>
+        <span class="text-xs sm:text-sm font-bold text-amber-600 tracking-wide">ゆびで ぐるぐる！とけいゲーム</span>
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-slate-800 drop-shadow-sm">
+        <span class="text-[#FF5E5E]">ぴたっと！</span><br class="sm:hidden">とけいマスター
+      </h1>
+    </header>
+
+    <!-- 設定カード -->
+    <main class="w-full max-w-md bg-white/95 backdrop-blur rounded-3xl p-4 sm:p-6 shadow-xl border-4 border-amber-100 flex flex-col gap-4 my-auto">
+      <!-- むずかしさ選択 -->
+      <div>
+        <div class="text-sm font-black text-slate-600 mb-2 flex items-center gap-1.5">
+          <span>⭐</span> むずかしさ
+        </div>
+        <div class="grid grid-cols-3 gap-2" id="diff-buttons">
+          <button type="button" data-diff="easy" class="btn-pop btn-choice rounded-2xl py-2.5 px-1 text-center">
+            <div class="font-black text-sm sm:text-base">かんたん</div>
+            <div class="text-[10px] sm:text-xs text-slate-500 font-bold">ちょうど・30ぷん</div>
+          </button>
+          <button type="button" data-diff="normal" class="btn-pop btn-choice active rounded-2xl py-2.5 px-1 text-center">
+            <div class="font-black text-sm sm:text-base">ふつう</div>
+            <div class="text-[10px] sm:text-xs text-slate-500 font-bold">5ふん きざみ</div>
+          </button>
+          <button type="button" data-diff="hard" class="btn-pop btn-choice rounded-2xl py-2.5 px-1 text-center">
+            <div class="font-black text-sm sm:text-base">むずかしい</div>
+            <div class="text-[10px] sm:text-xs text-slate-500 font-bold">1ぷん きざみ</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- モード選択 -->
+      <div>
+        <div class="text-sm font-black text-slate-600 mb-2 flex items-center gap-1.5">
+          <span>🎮</span> あそびかた
+        </div>
+        <div class="grid grid-cols-2 gap-2.5" id="mode-buttons">
+          <button type="button" data-mode="timeattack" class="btn-pop btn-choice active rounded-2xl py-2.5 px-2 text-center">
+            <div class="font-black text-sm sm:text-base">60びょう</div>
+            <div class="text-[10px] sm:text-xs text-slate-500 font-bold">タイムアタック</div>
+          </button>
+          <button type="button" data-mode="ten" class="btn-pop btn-choice rounded-2xl py-2.5 px-2 text-center">
+            <div class="font-black text-sm sm:text-base">10もん クリア</div>
+            <div class="text-[10px] sm:text-xs text-slate-500 font-bold">タイムをきそう</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- ヒントトグル -->
+      <div class="flex items-center justify-between bg-slate-50 rounded-2xl px-4 py-2.5 border-2 border-slate-100">
+        <div>
+          <div class="text-sm font-black text-slate-700">ふんヒント（5・10・15…）</div>
+          <div class="text-[11px] font-bold text-slate-400">とけいの まわりに ふん を だすよ</div>
+        </div>
+        <button type="button" id="hint-toggle" aria-pressed="true" class="relative w-14 h-8 rounded-full bg-[#4ECDC4] transition-colors duration-200 cursor-pointer flex-shrink-0 border-2 border-white shadow-inner">
+          <span id="hint-knob" class="absolute top-0.5 left-6 w-6 h-6 rounded-full bg-white shadow-md transition-all duration-200"></span>
+        </button>
+      </div>
+    </main>
+
+    <!-- スタートボタン -->
+    <footer class="w-full max-w-md pb-2 sm:pb-4">
+      <button type="button" id="btn-start" class="btn-pop btn-primary w-full rounded-full py-4 text-2xl font-black tracking-wider">
+        スタート！
+      </button>
+    </footer>
+  </section>
+
+  <!-- ==================== 2. ゲーム画面 ==================== -->
+  <section id="screen-game" class="screen justify-between p-3 sm:p-4">
+    <!-- 上部ヘッダー -->
+    <header class="w-full max-w-2xl mx-auto flex items-center justify-between gap-2 flex-shrink-0">
+      <button type="button" id="btn-back-title" class="btn-pop bg-white/95 border-2 border-slate-200 shadow-sm rounded-2xl px-3 py-2 text-xs sm:text-sm font-black text-slate-600 flex items-center gap-1">
+        <span>←</span> タイトル
+      </button>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- スコア / 問題数 -->
+        <div class="bg-white/95 border-2 border-amber-200 shadow-sm rounded-2xl px-3 sm:px-4 py-1.5 flex items-center gap-1.5">
+          <span class="text-sm" id="hud-score-icon">🌟</span>
+          <span class="font-num font-bold text-lg sm:text-xl text-amber-600" id="hud-score">0</span>
+          <span class="text-xs font-bold text-slate-500" id="hud-score-label">もん</span>
+        </div>
+        <!-- 残り時間 / 経過タイム -->
+        <div class="bg-white/95 border-2 border-sky-200 shadow-sm rounded-2xl px-3 sm:px-4 py-1.5 flex items-center gap-1.5">
+          <span class="text-sm">⏱️</span>
+          <span class="font-num font-bold text-lg sm:text-xl text-sky-600 min-w-[2.4ch] text-right" id="hud-timer">60</span>
+          <span class="text-xs font-bold text-slate-500">びょう</span>
+        </div>
+      </div>
+
+      <button type="button" id="btn-mute" aria-label="おと オン オフ" class="btn-pop bg-white/95 border-2 border-slate-200 shadow-sm rounded-2xl w-10 h-10 flex items-center justify-center text-lg">
+        🔊
+      </button>
+    </header>
+
+    <!-- 中央：大きな丸型アナログ時計 -->
+    <main id="clock-stage">
+      <svg id="clock-svg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" role="application" aria-label="アナログ時計">
+        <defs>
+          <radialGradient id="faceGrad" cx="50%" cy="40%" r="60%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="100%" stop-color="#F8FAFC"/>
+          </radialGradient>
+          <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#1E293B" flood-opacity="0.18"/>
+          </filter>
+        </defs>
+
+        <!-- 時計の外枠 -->
+        <circle cx="200" cy="200" r="190" fill="#FFE082" stroke="#F59E0B" stroke-width="6"/>
+        <circle cx="200" cy="200" r="176" fill="url(#faceGrad)" stroke="#FFF3C4" stroke-width="4"/>
+
+        <!-- 目盛り・数字・ヒント描画レイヤー -->
+        <g id="clock-ticks"></g>
+        <g id="clock-numbers"></g>
+        <g id="clock-hints"></g>
+
+        <!-- 不正解時に一瞬見せる正解ガイド針 -->
+        <g id="guide-hands" opacity="0" style="transition: opacity 0.25s ease;">
+          <line id="guide-hour" x1="200" y1="200" x2="200" y2="115" stroke="#10B981" stroke-width="11" stroke-linecap="round" stroke-dasharray="10 8"/>
+          <line id="guide-minute" x1="200" y1="200" x2="200" y2="62" stroke="#10B981" stroke-width="7" stroke-linecap="round" stroke-dasharray="10 8"/>
+        </g>
+
+        <!-- 短針（時針）：filterを外し、transform rotateで確実に描画 -->
+        <g id="hour-hand-group" transform="rotate(0, 200, 200)">
+          <line id="hour-hand" x1="200" y1="200" x2="200" y2="112" stroke="#FF5E5E" stroke-width="18" stroke-linecap="round"/>
+          <line x1="200" y1="200" x2="200" y2="112" stroke="#FF8585" stroke-width="6" stroke-linecap="round"/>
+        </g>
+
+        <!-- 長針（分針）：短針より細く長くし、重なっても下にある短針が見えるように配置 -->
+        <g id="minute-hand-group" transform="rotate(0, 200, 200)">
+          <line id="minute-hand" x1="200" y1="200" x2="200" y2="54" stroke="#2563EB" stroke-width="10" stroke-linecap="round"/>
+          <!-- ドラッグしやすい先端の丸いつまみ -->
+          <circle id="minute-knob-glow" cx="200" cy="54" r="24" fill="#60A5FA" opacity="0.25"/>
+          <circle id="minute-knob" cx="200" cy="54" r="14" fill="#2563EB" stroke="#FFFFFF" stroke-width="4"/>
+        </g>
+
+        <!-- 中心の留め具（最前面） -->
+        <circle cx="200" cy="200" r="13" fill="#2B3445"/>
+        <circle cx="200" cy="200" r="5" fill="#FFD166"/>
+
+        <!-- ドラッグ中に現在の「ふん」を表示するバッジ -->
+        <g id="drag-tooltip" opacity="0" pointer-events="none">
+          <rect x="-24" y="-16" width="48" height="32" rx="16" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="3"/>
+          <text id="drag-tooltip-text" x="0" y="6" text-anchor="middle" fill="#FFFFFF" font-family="Fredoka, sans-serif" font-size="18" font-weight="700">0</text>
+        </g>
+      </svg>
+
+      <!-- 正解・不正解オーバーレイ -->
+      <div id="feedback-overlay">
+        <div id="feedback-badge" class="bg-white/95 rounded-full w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center shadow-2xl border-8 border-emerald-400">
+          <span id="feedback-symbol" class="text-6xl sm:text-7xl font-black text-emerald-500">⭕</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- 下部エリア：お題の時間表示 & 「できた！」ボタン -->
+    <footer class="w-full max-w-xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4 bg-white/95 backdrop-blur rounded-3xl p-3 sm:p-4 shadow-xl border-4 border-sky-100 flex-shrink-0">
+      <div class="text-center sm:text-left sm:pl-2">
+        <div class="text-xs sm:text-sm font-black text-slate-500">この じかんに あわせてね！</div>
+        <div id="target-time-display" class="text-3xl sm:text-4xl font-black tracking-wide text-slate-800 leading-tight">
+          <span class="font-num text-[#FF5E5E]" id="target-hour">3</span>
+          <span class="text-2xl sm:text-3xl mx-0.5">じ</span>
+          <span class="font-num text-[#2563EB]" id="target-minute">25</span>
+          <span class="text-2xl sm:text-3xl ml-0.5">ふん</span>
+        </div>
+      </div>
+
+      <button type="button" id="btn-submit" class="btn-pop btn-secondary w-full sm:w-auto sm:min-w-[170px] rounded-2xl py-3.5 px-6 text-2xl font-black tracking-wider">
+        できた！
+      </button>
+    </footer>
+  </section>
+
+  <!-- ==================== 3. リザルト画面 ==================== -->
+  <section id="screen-result" class="screen items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-md bg-white/95 backdrop-blur rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-amber-200 text-center flex flex-col items-center gap-5">
+      <div>
+        <div class="text-sm font-black text-amber-500 mb-1">けっかはっぴょう</div>
+        <h2 class="text-3xl font-black text-slate-800">おつかれさま！</h2>
+      </div>
+
+      <!-- ランクバッジ -->
+      <div id="rank-badge" class="w-28 h-28 rounded-full bg-gradient-to-br from-amber-300 to-orange-400 border-4 border-white shadow-xl flex flex-col items-center justify-center">
+        <span class="text-[11px] font-black text-amber-900 leading-none">ランク</span>
+        <span id="result-rank" class="font-num text-6xl font-bold text-white drop-shadow leading-none">S</span>
+      </div>
+
+      <!-- スコア表示 -->
+      <div class="w-full bg-slate-50 rounded-2xl p-4 border-2 border-slate-100">
+        <div id="result-label" class="text-sm font-bold text-slate-500 mb-1">せいかい した かず</div>
+        <div class="flex items-baseline justify-center gap-1.5">
+          <span id="result-value" class="font-num text-5xl font-bold text-[#2563EB]">10</span>
+          <span id="result-unit" class="text-xl font-black text-slate-700">もん</span>
+        </div>
+        <div id="result-comment" class="text-sm font-black text-emerald-600 mt-2">すごい！とけいマスターだ！</div>
+      </div>
+
+      <!-- ボタン -->
+      <div class="w-full flex flex-col gap-3">
+        <button type="button" id="btn-retry" class="btn-pop btn-primary w-full rounded-full py-3.5 text-xl font-black">
+          もういちど！
+        </button>
+        <button type="button" id="btn-result-title" class="btn-pop btn-choice w-full rounded-full py-3 text-lg font-black">
+          タイトルへ
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ==========================================
+      // Web Audio API 効果音マネージャー
+      // ==========================================
+      const Sound = {
+        ctx: null,
+        muted: false,
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        },
+        playTone(freq, duration, type = 'sine', volume = 0.15, delay = 0) {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(volume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        },
+        tick() {
+          this.init();
+          this.playTone(900, 0.035, 'triangle', 0.06);
+        },
+        correct() {
+          this.init();
+          // ピンポーン！
+          this.playTone(784, 0.2, 'sine', 0.18, 0);      // G5
+          this.playTone(1046.5, 0.45, 'sine', 0.2, 0.14); // C6
+        },
+        wrong() {
+          this.init();
+          // ブブー
+          this.playTone(220, 0.18, 'sawtooth', 0.1, 0);
+          this.playTone(185, 0.28, 'sawtooth', 0.1, 0.16);
+        },
+        fanfare() {
+          this.init();
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((f, i) => {
+            this.playTone(f, i === 3 ? 0.6 : 0.18, 'triangle', 0.16, i * 0.12);
+          });
+        }
+      };
+
+      // ==========================================
+      // 紙吹雪エフェクト
+      // ==========================================
+      const confettiCanvas = document.getElementById('confetti-canvas');
+      const confettiCtx = confettiCanvas.getContext('2d');
+      let confettiParticles = [];
+      let confettiAnimId = null;
+
+      function resizeConfetti() {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeConfetti);
+      resizeConfetti();
+
+      function launchConfetti(count = 60) {
+        const colors = ['#FF6B6B', '#4ECDC4', '#FFD166', '#60A5FA', '#A78BFA', '#34D399'];
+        for (let i = 0; i < count; i++) {
+          confettiParticles.push({
+            x: window.innerWidth * 0.5 + (Math.random() - 0.5) * 140,
+            y: window.innerHeight * 0.45,
+            vx: (Math.random() - 0.5) * 14,
+            vy: -Math.random() * 14 - 4,
+            size: Math.random() * 8 + 6,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.25,
+            life: 1
+          });
+        }
+        if (!confettiAnimId) animateConfetti();
+      }
+
+      function animateConfetti() {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        confettiParticles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.4; // 重力
+          p.vx *= 0.99;
+          p.rot += p.vrot;
+          p.life -= 0.012;
+
+          confettiCtx.save();
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate(p.rot);
+          confettiCtx.globalAlpha = Math.max(0, p.life);
+          confettiCtx.fillStyle = p.color;
+          confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          confettiCtx.restore();
+        });
+        confettiParticles = confettiParticles.filter(p => p.life > 0 && p.y < confettiCanvas.height + 20);
+        if (confettiParticles.length > 0) {
+          confettiAnimId = requestAnimationFrame(animateConfetti);
+        } else {
+          confettiAnimId = null;
+          confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+      }
+
+      // ==========================================
+      // ゲーム状態管理
+      // ==========================================
+      const state = {
+        diff: 'normal',        // easy | normal | hard
+        mode: 'timeattack',    // timeattack | ten
+        showHints: true,
+        isPlaying: false,
+        isChecking: false,
+        score: 0,
+        questionIndex: 0,
+        timeLeft: 60,
+        elapsed: 0,
+        timerId: null,
+        // 時計の現在値（0〜719分：0 = 12:00）
+        currentTotalMinutes: 0,
+        // お題の時刻
+        targetHour: 3,         // 1〜12
+        targetMinute: 0,       // 0〜59
+        lastTargetKey: '',
+        // ドラッグ状態
+        isDragging: false,
+        lastDragMinute: 0,
+        lastTickMinute: -1
+      };
+
+      // DOM参照
+      const screens = {
+        title: document.getElementById('screen-title'),
+        game: document.getElementById('screen-game'),
+        result: document.getElementById('screen-result')
+      };
+
+      const clockSvg = document.getElementById('clock-svg');
+      const hourHandGroup = document.getElementById('hour-hand-group');
+      const minuteHandGroup = document.getElementById('minute-hand-group');
+      const minuteKnob = document.getElementById('minute-knob');
+      const minuteKnobGlow = document.getElementById('minute-knob-glow');
+      const dragTooltip = document.getElementById('drag-tooltip');
+      const dragTooltipText = document.getElementById('drag-tooltip-text');
+      const guideHands = document.getElementById('guide-hands');
+      const guideHour = document.getElementById('guide-hour');
+      const guideMinute = document.getElementById('guide-minute');
+      const hintsGroup = document.getElementById('clock-hints');
+
+      const hudScoreIcon = document.getElementById('hud-score-icon');
+      const hudScore = document.getElementById('hud-score');
+      const hudScoreLabel = document.getElementById('hud-score-label');
+      const hudTimer = document.getElementById('hud-timer');
+      const targetHourEl = document.getElementById('target-hour');
+      const targetMinuteEl = document.getElementById('target-minute');
+      const feedbackOverlay = document.getElementById('feedback-overlay');
+      const feedbackBadge = document.getElementById('feedback-badge');
+      const feedbackSymbol = document.getElementById('feedback-symbol');
+
+      // ==========================================
+      // 画面切り替え
+      // ==========================================
+      function showScreen(name) {
+        Object.values(screens).forEach(s => s.classList.remove('active'));
+        screens[name].classList.add('active');
+      }
+
+      // ==========================================
+      // 時計の文字盤を描画
+      // ==========================================
+      function buildClockFace() {
+        const ticksGroup = document.getElementById('clock-ticks');
+        const numbersGroup = document.getElementById('clock-numbers');
+        const SVG_NS = 'http://www.w3.org/2000/svg';
+
+        // 1分ごとの目盛りと5分ごとの太い目盛り
+        for (let i = 0; i < 60; i++) {
+          const angle = (i * 6 - 90) * Math.PI / 180;
+          const isHour = i % 5 === 0;
+          const rOuter = 168;
+          const rInner = isHour ? 152 : 160;
+          const line = document.createElementNS(SVG_NS, 'line');
+          line.setAttribute('x1', 200 + Math.cos(angle) * rInner);
+          line.setAttribute('y1', 200 + Math.sin(angle) * rInner);
+          line.setAttribute('x2', 200 + Math.cos(angle) * rOuter);
+          line.setAttribute('y2', 200 + Math.sin(angle) * rOuter);
+          line.setAttribute('stroke', isHour ? '#2B3445' : '#94A3B8');
+          line.setAttribute('stroke-width', isHour ? '5' : '2');
+          line.setAttribute('stroke-linecap', 'round');
+          ticksGroup.appendChild(line);
+        }
+
+        // 1〜12の数字
+        for (let h = 1; h <= 12; h++) {
+          const angle = (h * 30 - 90) * Math.PI / 180;
+          const r = 128;
+          const text = document.createElementNS(SVG_NS, 'text');
+          text.setAttribute('x', 200 + Math.cos(angle) * r);
+          text.setAttribute('y', 200 + Math.sin(angle) * r + 10);
+          text.setAttribute('text-anchor', 'middle');
+          text.setAttribute('fill', '#2B3445');
+          text.setAttribute('font-family', 'Fredoka, sans-serif');
+          text.setAttribute('font-size', '30');
+          text.setAttribute('font-weight', '700');
+          text.textContent = h;
+          numbersGroup.appendChild(text);
+        }
+
+        // ヒント（外周に 5, 10, 15, ... 60）
+        for (let m = 5; m <= 60; m += 5) {
+          const angle = (m * 6 - 90) * Math.PI / 180;
+          const r = 183;
+          const badge = document.createElementNS(SVG_NS, 'circle');
+          badge.setAttribute('cx', 200 + Math.cos(angle) * r);
+          badge.setAttribute('cy', 200 + Math.sin(angle) * r);
+          badge.setAttribute('r', '10');
+          badge.setAttribute('fill', '#EFF6FF');
+          badge.setAttribute('stroke', '#93C5FD');
+          badge.setAttribute('stroke-width', '1.5');
+          hintsGroup.appendChild(badge);
+
+          const text = document.createElementNS(SVG_NS, 'text');
+          text.setAttribute('x', 200 + Math.cos(angle) * r);
+          text.setAttribute('y', 200 + Math.sin(angle) * r + 4);
+          text.setAttribute('text-anchor', 'middle');
+          text.setAttribute('fill', '#1D4ED8');
+          text.setAttribute('font-family', 'Fredoka, sans-serif');
+          text.setAttribute('font-size', '11');
+          text.setAttribute('font-weight', '700');
+          text.textContent = m;
+          hintsGroup.appendChild(text);
+        }
+      }
+
+      function updateHintsVisibility() {
+        hintsGroup.style.display = state.showHints ? 'block' : 'none';
+      }
+
+      // ==========================================
+      // 針の描画更新（長針・短針を滑らかに連動）
+      // ==========================================
+      function normalizeMinutes(val) {
+        const num = Number.isFinite(val) ? val : 0;
+        return ((num % 720) + 720) % 720;
+      }
+
+      function renderHands(totalMinutes, showTooltip = false) {
+        const normalized = normalizeMinutes(totalMinutes);
+        const minuteVal = normalized % 60;
+        // 0〜360度の有限数として角度を計算
+        const hourDeg = ((normalized / 720) * 360 % 360 + 360) % 360;
+        const minuteDeg = ((minuteVal / 60) * 360 % 360 + 360) % 360;
+
+        // SVGのtransform="rotate(deg, 200, 200)"で中心座標を固定して確実に回転
+        hourHandGroup.setAttribute('transform', `rotate(${hourDeg}, 200, 200)`);
+        minuteHandGroup.setAttribute('transform', `rotate(${minuteDeg}, 200, 200)`);
+
+        // ドラッグ中の「ふん」表示ガイド（指で隠れないよう少し外側に表示）
+        if (showTooltip) {
+          const mRad = (minuteDeg - 90) * Math.PI / 180;
+          const displayMin = Math.round(minuteVal) % 60;
+          const tx = 200 + Math.cos(mRad) * 176;
+          const ty = 200 + Math.sin(mRad) * 176;
+          dragTooltip.setAttribute('transform', `translate(${tx}, ${ty})`);
+          dragTooltipText.textContent = displayMin;
+          dragTooltip.setAttribute('opacity', '1');
+        } else {
+          dragTooltip.setAttribute('opacity', '0');
+        }
+      }
+
+      // ==========================================
+      // ドラッグ操作（タッチ・マウス両対応）
+      // ==========================================
+      function getPointerMinute(e) {
+        const rect = clockSvg.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = clientX - cx;
+        const dy = clientY - cy;
+        let angleDeg = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+        if (angleDeg < 0) angleDeg += 360;
+        return (angleDeg / 360) * 60; // 0〜59.99
+      }
+
+      function applyDrag(e) {
+        if (!state.isDragging || !state.isPlaying || state.isChecking) return;
+        e.preventDefault();
+        const rawMin = getPointerMinute(e);
+
+        // 難易度に応じたスナップ
+        let snappedMin = rawMin;
+        if (state.diff === 'easy') {
+          // 5分単位で軽くスナップ、さらに0/30付近はピタッと吸着
+          const nearest5 = Math.round(rawMin / 5) * 5;
+          snappedMin = nearest5 % 60;
+        } else if (state.diff === 'normal') {
+          snappedMin = Math.round(rawMin / 5) * 5 % 60;
+        } else {
+          snappedMin = Math.round(rawMin) % 60;
+        }
+
+        // 0⇔59をまたいだときに短針を1時間分進める／戻す
+        let delta = snappedMin - state.lastDragMinute;
+        if (delta < -30) delta += 60;
+        if (delta > 30) delta -= 60;
+
+        if (delta !== 0 && Number.isFinite(delta)) {
+          state.currentTotalMinutes = normalizeMinutes(state.currentTotalMinutes + delta);
+          state.lastDragMinute = snappedMin;
+          if (state.lastTickMinute !== snappedMin) {
+            Sound.tick();
+            state.lastTickMinute = snappedMin;
+          }
+          renderHands(state.currentTotalMinutes, true);
+        }
+      }
+
+      function startDrag(e) {
+        if (!state.isPlaying || state.isChecking) return;
+        Sound.init();
+        state.isDragging = true;
+        minuteKnob.setAttribute('r', '18');
+        minuteKnobGlow.setAttribute('r', '30');
+        state.lastDragMinute = Math.round(state.currentTotalMinutes % 60);
+        applyDrag(e);
+      }
+
+      function endDrag() {
+        if (!state.isDragging) return;
+        state.isDragging = false;
+        minuteKnob.setAttribute('r', '14');
+        minuteKnobGlow.setAttribute('r', '24');
+        renderHands(state.currentTotalMinutes, false);
+      }
+
+      clockSvg.addEventListener('pointerdown', (e) => {
+        clockSvg.setPointerCapture(e.pointerId);
+        startDrag(e);
+      });
+      clockSvg.addEventListener('pointermove', applyDrag);
+      clockSvg.addEventListener('pointerup', endDrag);
+      clockSvg.addEventListener('pointercancel', endDrag);
+
+      // ==========================================
+      // 問題生成（直前と同じ時間は避ける）
+      // ==========================================
+      function nextQuestion() {
+        let h, m, key;
+        do {
+          h = Math.floor(Math.random() * 12) + 1;
+          if (state.diff === 'easy') {
+            m = Math.random() < 0.5 ? 0 : 30;
+          } else if (state.diff === 'normal') {
+            m = Math.floor(Math.random() * 12) * 5;
+          } else {
+            m = Math.floor(Math.random() * 60);
+          }
+          key = `${h}:${m}`;
+        } while (key === state.lastTargetKey);
+
+        state.lastTargetKey = key;
+        state.targetHour = h;
+        state.targetMinute = m;
+
+        // 下部の時間表示を更新
+        targetHourEl.textContent = h;
+        targetMinuteEl.textContent = m;
+
+        // 初期位置は「かんたん」「ふつう」でも答えとズレた時刻にする
+        const targetTotal = (h % 12) * 60 + m;
+        let offsetHours = Math.floor(Math.random() * 3) + 1;
+        let initTotal = (targetTotal + offsetHours * 60 + (state.diff === 'hard' ? 17 : 20)) % 720;
+        if (state.diff === 'easy') initTotal = Math.round(initTotal / 30) * 30 % 720;
+        else if (state.diff === 'normal') initTotal = Math.round(initTotal / 5) * 5 % 720;
+
+        state.currentTotalMinutes = initTotal;
+        renderHands(state.currentTotalMinutes, false);
+        guideHands.setAttribute('opacity', '0');
+
+        if (state.mode === 'ten') {
+          hudScore.textContent = `${state.questionIndex + 1}/10`;
+        }
+      }
+
+      // ==========================================
+      // 答え合わせ
+      // ==========================================
+      function showFeedback(isCorrect) {
+        feedbackSymbol.textContent = isCorrect ? '⭕' : '❌';
+        feedbackBadge.className = isCorrect
+          ? 'bg-white/95 rounded-full w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center shadow-2xl border-8 border-emerald-400'
+          : 'bg-white/95 rounded-full w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center shadow-2xl border-8 border-rose-400';
+        feedbackOverlay.classList.add('show');
+        setTimeout(() => feedbackOverlay.classList.remove('show'), 700);
+      }
+
+      function checkAnswer() {
+        if (!state.isPlaying || state.isChecking) return;
+        Sound.init();
+
+        const targetTotal = (state.targetHour % 12) * 60 + state.targetMinute;
+        const current = ((Math.round(state.currentTotalMinutes) % 720) + 720) % 720;
+        const isCorrect = current === targetTotal;
+
+        if (isCorrect) {
+          state.isChecking = true;
+          Sound.correct();
+          launchConfetti(55);
+          showFeedback(true);
+          clockSvg.classList.remove('clock-correct', 'clock-wrong');
+          void clockSvg.offsetWidth;
+          clockSvg.classList.add('clock-correct');
+
+          state.score++;
+          state.questionIndex++;
+          if (state.mode === 'timeattack') {
+            hudScore.textContent = state.score;
+          }
+
+          setTimeout(() => {
+            state.isChecking = false;
+            if (!state.isPlaying) return;
+            if (state.mode === 'ten' && state.questionIndex >= 10) {
+              endGame();
+            } else {
+              nextQuestion();
+            }
+          }, 750);
+        } else {
+          // 不正解：正解のガイド針を一瞬表示して再挑戦
+          Sound.wrong();
+          showFeedback(false);
+          clockSvg.classList.remove('clock-correct', 'clock-wrong');
+          void clockSvg.offsetWidth;
+          clockSvg.classList.add('clock-wrong');
+
+          const hRad = ((targetTotal / 720) * 360 - 90) * Math.PI / 180;
+          const mRad = ((state.targetMinute / 60) * 360 - 90) * Math.PI / 180;
+          guideHour.setAttribute('x2', 200 + Math.cos(hRad) * 88);
+          guideHour.setAttribute('y2', 200 + Math.sin(hRad) * 88);
+          guideMinute.setAttribute('x2', 200 + Math.cos(mRad) * 144);
+          guideMinute.setAttribute('y2', 200 + Math.sin(mRad) * 144);
+          guideHands.setAttribute('opacity', '0.85');
+          setTimeout(() => guideHands.setAttribute('opacity', '0'), 1400);
+        }
+      }
+
+      // ==========================================
+      // ゲーム開始 / 終了 / リザルト
+      // ==========================================
+      function startGame() {
+        Sound.init();
+        state.isPlaying = true;
+        state.isChecking = false;
+        state.score = 0;
+        state.questionIndex = 0;
+        state.timeLeft = 60;
+        state.elapsed = 0;
+        state.lastTargetKey = '';
+
+        updateHintsVisibility();
+        if (state.mode === 'timeattack') {
+          hudScoreIcon.textContent = '🌟';
+          hudScore.textContent = '0';
+          hudScoreLabel.textContent = 'もん';
+          hudTimer.textContent = '60';
+        } else {
+          hudScoreIcon.textContent = '📝';
+          hudScore.textContent = '1/10';
+          hudScoreLabel.textContent = '';
+          hudTimer.textContent = '0';
+        }
+
+        showScreen('game');
+        nextQuestion();
+
+        clearInterval(state.timerId);
+        state.timerId = setInterval(() => {
+          if (!state.isPlaying) return;
+          if (state.mode === 'timeattack') {
+            state.timeLeft--;
+            hudTimer.textContent = Math.max(0, state.timeLeft);
+            if (state.timeLeft <= 0) {
+              endGame();
+            }
+          } else {
+            state.elapsed++;
+            hudTimer.textContent = state.elapsed;
+          }
+        }, 1000);
+      }
+
+      function endGame() {
+        state.isPlaying = false;
+        clearInterval(state.timerId);
+        Sound.fanfare();
+        launchConfetti(90);
+
+        const rankEl = document.getElementById('result-rank');
+        const labelEl = document.getElementById('result-label');
+        const valueEl = document.getElementById('result-value');
+        const unitEl = document.getElementById('result-unit');
+        const commentEl = document.getElementById('result-comment');
+        const badgeEl = document.getElementById('rank-badge');
+
+        let rank = 'C';
+        let comment = 'つぎは もっと できそう！がんばろう！';
+        let badgeClass = 'from-slate-300 to-slate-400';
+
+        if (state.mode === 'timeattack') {
+          labelEl.textContent = 'せいかい した かず';
+          valueEl.textContent = state.score;
+          unitEl.textContent = 'もん';
+          if (state.score >= 10) {
+            rank = 'S'; comment = 'すごい！とけいマスターだ！'; badgeClass = 'from-amber-300 to-orange-400';
+          } else if (state.score >= 7) {
+            rank = 'A'; comment = 'とっても じょうず！いいちょうし！'; badgeClass = 'from-sky-300 to-blue-500';
+          } else if (state.score >= 4) {
+            rank = 'B'; comment = 'よく がんばったね！'; badgeClass = 'from-emerald-300 to-teal-500';
+          }
+        } else {
+          labelEl.textContent = 'クリア タイム';
+          valueEl.textContent = state.elapsed;
+          unitEl.textContent = 'びょう';
+          if (state.elapsed <= 45) {
+            rank = 'S'; comment = 'はやい！とけいマスターだ！'; badgeClass = 'from-amber-300 to-orange-400';
+          } else if (state.elapsed <= 75) {
+            rank = 'A'; comment = 'とっても じょうず！いいスピード！'; badgeClass = 'from-sky-300 to-blue-500';
+          } else if (state.elapsed <= 120) {
+            rank = 'B'; comment = '10もん クリア！よく がんばったね！'; badgeClass = 'from-emerald-300 to-teal-500';
+          }
+        }
+
+        rankEl.textContent = rank;
+        commentEl.textContent = comment;
+        badgeEl.className = `w-28 h-28 rounded-full bg-gradient-to-br ${badgeClass} border-4 border-white shadow-xl flex flex-col items-center justify-center`;
+
+        showScreen('result');
+      }
+
+      // ==========================================
+      // イベントリスナー設定
+      // ==========================================
+      document.querySelectorAll('#diff-buttons button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#diff-buttons button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.diff = btn.dataset.diff;
+        });
+      });
+
+      document.querySelectorAll('#mode-buttons button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#mode-buttons button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.mode = btn.dataset.mode;
+        });
+      });
+
+      const hintToggle = document.getElementById('hint-toggle');
+      const hintKnob = document.getElementById('hint-knob');
+      hintToggle.addEventListener('click', () => {
+        state.showHints = !state.showHints;
+        hintToggle.setAttribute('aria-pressed', String(state.showHints));
+        hintToggle.classList.toggle('bg-[#4ECDC4]', state.showHints);
+        hintToggle.classList.toggle('bg-slate-300', !state.showHints);
+        hintKnob.style.left = state.showHints ? '1.5rem' : '0.125rem';
+      });
+
+      document.getElementById('btn-start').addEventListener('click', startGame);
+      document.getElementById('btn-submit').addEventListener('click', checkAnswer);
+      document.getElementById('btn-retry').addEventListener('click', startGame);
+      document.getElementById('btn-result-title').addEventListener('click', () => showScreen('title'));
+
+      document.getElementById('btn-back-title').addEventListener('click', () => {
+        state.isPlaying = false;
+        clearInterval(state.timerId);
+        showScreen('title');
+      });
+
+      document.getElementById('btn-mute').addEventListener('click', (e) => {
+        Sound.muted = !Sound.muted;
+        e.currentTarget.textContent = Sound.muted ? '🔇' : '🔊';
+      });
+
+      // 初期化
+      buildClockFace();
+      updateHintsVisibility();
+      renderHands(0, false);
+    })();
+  </script>
+</body>
+</html>
